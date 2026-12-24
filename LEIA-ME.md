@@ -4,8 +4,9 @@ Jogo para 2 ou 3 pessoas, cada uma no seu navegador, com voz. Dá para jogar soz
 
 ## Ligar
 
+No terminal, dentro desta pasta:
+
 ```bash
-cd jogo
 npm install        # só na primeira vez
 npm start          # e abra http://localhost:3000
 ```
