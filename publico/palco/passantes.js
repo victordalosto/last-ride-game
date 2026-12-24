@@ -81,7 +81,8 @@ const acaso = n => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.
 
 /** O que muda a cada instante em quem esta passando: { bate: a batida das luzes, neon: a cor dele, empina: a moto, em radianos, chama: o escapamento }. */
 export function anima(v, tipo) {
-  const { qual, inicio } = v.daRua ?? { qual: 2, inicio: v.tique - 600 }, t = (v.tique - inicio) * PASSO - EVENTOS.rua.antes, o = { bate: 1, neon: NEON[0], empina: 0, chama: 0 };
+  // um saiu e outro entrou na mesma hora: por um instante a rua ja mostra o novo, e o som ainda e o do que foi embora
+  const { qual, inicio } = v.daRua && EVENTOS.rua.sons[v.daRua.qual].tipo === tipo ? v.daRua : { qual: 2, inicio: v.tique - 600 }, t = (v.tique - inicio) * PASSO - EVENTOS.rua.antes, o = { bate: 1, neon: NEON[0], empina: 0, chama: 0 };
   if (tipo === 'funk') {
     const n = (t - BATIDA.fase[qual]) * BATIDA.bpm / 60, i = Math.floor(n / 8), k = macio(entre(n / 8 - i, .85, 1)), [a, b] = [NEON[(i % 3 + 3) % 3], NEON[((i + 1) % 3 + 3) % 3]];
     o.bate = t < 0 ? .15 : Math.exp(-(n - Math.floor(n)) * 4.2); o.neon = a.map((c, j) => c + (b[j] - c) * k);

@@ -263,8 +263,8 @@ export function criaLicoes(capa, { para = p => p } = {}) {
   return {
     dicas,
     // lugar: que cena esta na tela, ou null na passagem de uma para outra. aberto: nenhum cartao por cima. frase: ate que altura
-    // vai o que esta escrito no alto, ou 0
-    quadro(v, ev, lugar, teclas, aberto, dt, frase = 0) {
+    // vai o que esta escrito no alto, ou 0. parando: ninguem dirige, e o aviso disso esta no alto
+    quadro(v, ev, lugar, teclas, aberto, dt, frase = 0, parando = false) {
       const agora = lugar && v.eu.manual ? 'manual' : lugar, { sabe } = dicas;
       // trocou de personagem: conta a troca, e nada mais, que o resto e de outra pessoa
       if (era && era !== v.eu.prof && so(v) && contas.get('troca')?.vista) dicas.usou('troca');
@@ -286,10 +286,12 @@ export function criaLicoes(capa, { para = p => p } = {}) {
         if (passou || usada && usou(c, usada(v, teclas, ev, c.vista > 0), op, dt)) dicas.usou(id);
         const sempre = vale(op.sempre, v, teclas, sabe), cabe = sim && (sempre || !ja) && !(c.total > op.some); // some: depois destes segundos na tela, ja foi lida
         let [x, y] = sim ? para(vale(pos, v), onde, id) : [0, 0];
+        // na van, a dica do alto espera o aviso sair: embaixo dele taparia as pessoas, e as marcas ja mostram a mesma coisa
+        const espera = parando && onde === 'van' && y < 110;
         // a dica do alto nunca fica por cima da frase: desce, e fica ali ate sair
-        if (cabe && y < 110 && id !== 'troca') { if (frase) c.y = frase + 44; y = Math.max(y, c.y); } else c.y = 0;
+        if (cabe && !espera && y < 110 && id !== 'troca') { if (frase) c.y = frase + 44; y = Math.max(y, c.y); } else c.y = 0;
         // duas dicas nunca no mesmo lugar: vale a primeira
-        const posta = cabe && (op.solta || !postas.some(([a, b]) => Math.abs(a - x) < 300 && Math.abs(b - y) < 50));
+        const posta = cabe && !espera && (op.solta || !postas.some(([a, b]) => Math.abs(a - x) < 300 && Math.abs(b - y) < 50));
         if (posta && !op.solta) postas.push([x, y]);
         c.vista = posta ? c.vista + dt : 0; if (posta) { c.total += dt; if (c.total > op.some) dicas.usou(id); }
         const html = posta ? vale(texto, v, dicas.nunca(id)) : c.dizia;

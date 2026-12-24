@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { abreChrome, abreJogo, vigia, SAIDA } from './chrome.mjs';
 
-const NA_CAIXINHA = { func: 'caixinha', pose: 'ajoelhado' }, COM_ELA = { naMao: 'caixinha' }, SO = { missao: { solo: true } }, BIPANDO = { etapa: 'bipe', bipe: { vol: .6, corte: 4200, arcos: 3, chiado: false, cada: 1, toque: 1190 } },
+const DE_PE = { pose: 'parado', fazendo: null }, NA_CAIXINHA = { func: 'caixinha', pose: 'ajoelhado' }, COM_ELA = { naMao: 'caixinha' }, SO = { missao: { solo: true } }, BIPANDO = { etapa: 'bipe', bipe: { vol: .6, corte: 4200, arcos: 3, chiado: false, cada: 1, toque: 1190 } },
   presa = (u, w, forca) => ({ van: { forca }, ferida: { parte: 'bala', sangue: .1, bala: { u, w, embaixo: false, coberta: false, presa: true, sobe: .4 }, pinca: { u, w, fechada: true } } }),
   lado = (u, w, embaixo) => ({ ferida: { parte: 'bala', sangue: .1, mao: 'longe', anel: { dentro: false }, bala: { u, w, embaixo, coberta: false, presa: false, sobe: 0, giro: 0 }, pinca: { fora: 0, levantada: false } } }), ACELERA = { v: 16, forca: [0, -.55] },
   viatura = m => ({ id: 91, tipo: 'viatura', z: 466, x: 0, v: 18, lado: 0, prepara: 0, giro: 0, fora: 0, vida: 1, embora: false, ...m }), beco = (z, v, x = 0) => ({
@@ -71,6 +71,13 @@ const CASOS = [
   ['bate', 'massagem', 'massagem'], ['bate', 'massagem', 'massagem', SO], ['reveza', 'massagem', 'massagem', { massagem: { cansada: true, pas: false }, outros: [{}, { func: null }] }, ['bate']],
   ['choque', 'massagem', 'massagemChoque', { massagem: { carga: .4 } }], ['solta', 'massagem', 'massagemChoque', { massagem: { carga: 1 } }],
   ['atira', 'arma', 'arma'], ['atira', 'arma', 'arma', SO], ['pneu espaco', 'arma', 'arma', {}, ['atira']], ['larga', 'arma', 'arma', { rua: { viaturas: [] } }], ['jato', 'fogo', 'fogo'], ['jato', 'fogo', 'fogo', SO],
+  // o volante sem ninguém: o aviso no alto, e embaixo dele a frase, a dica e o que dizem. Na van em corte, a dica do alto espera o aviso vermelho sair.
+  // Online; sozinho, que tem os três retratos no canto; e com a trava segurando, que é calmo
+  ...[
+    ['cala', 'van', 'vanBipe'], ...[-4.6, 1].flatMap(x => [{}, DE_PE].map(eu => ['leva', 'van', 'vanBipe', { eu: { naMao: 'caixinha', x, ...eu } }])), ['extintor', 'van', 'vanFogo'], ['', 'van', 'vanFalando'], ['', 'van', 'vanTodos'], ['guarda menor', 'van', 'manual'],
+    ['corta', 'cirurgia', 'corte'], ['luz', 'cirurgia', 'cirurgiaEscura'], ['sobe', 'cirurgia', 'cirurgiaPresa'], ['volta', 'cirurgia', 'cirurgiaPuxada'], ['guarda', 'cirurgia', 'cirurgiaManual'], ['descreve aperta', 'caixinha', 'caixinha', { caixa: { dentes: 0 } }],
+    ['espera', 'porta', 'porta', { porta: { caminhao: null } }], ['mira', 'porta', 'porta'], ['bate', 'massagem', 'massagem'], ['atira', 'arma', 'arma'], ['larga', 'arma', 'arma', { rua: { viaturas: [] } }], ['jato', 'fogo', 'fogo'],
+  ].flatMap(([ids, cena, visao, muda = {}]) => [[cena === 'van' && ids && visao !== 'manual' ? '!' + ids : ids, cena, visao, { ...muda, semNinguem: true }], ['', cena, visao, { ...muda, ...SO, semNinguem: true }], [ids, cena, visao, { ...muda, semNinguem: true }, [], [{ e: 'trava', agindo: true }]]]),
 ];
 const CARRO = { rua: { carros: [{ id: 6, tipo: 'carro', z: 515, x: 0, v: 10, cor: .2, freia: true }] } }, CORTANDO = { ferida: { parte: 'corte', bala: null, mao: 'longe', sangue: .1, pinca: { fora: 0, levantada: false } } };
 const TREINO = [
@@ -99,6 +106,7 @@ const prepara = () => {
     const { VISOES } = await import('/testes/apoio/visoes.js');
     const v = junta(structuredClone(VISOES[visao]), muda);
     v.outros = (muda.outros ?? v.outros).map(o => ({ ...VISOES.van.outros[0], ...o })); v.etapaT = frase ? .5 : 20;
+    if (muda.semNinguem) v.outros = v.outros.map(o => o.func === 'volante' ? { ...o, func: null, manda: false, pose: 'parado', x: 1.4 } : o);
     window.__v = v;
     await window.__uc.mostra(cena, v, ev);
   };
@@ -107,7 +115,7 @@ const prepara = () => {
     const R = document.getElementById('capa').getBoundingClientRect(), k = 1280 / R.width,
       vivo = e => { for (let n = e; n && n.id !== 'capa'; n = n.parentElement) if (n.classList.contains('some')) return false; return e.getClientRects().length > 0; };
     const caixa = (e, nome) => { const r = e.getBoundingClientRect(); return { nome, x: (r.x - R.x) * k, y: (r.y - R.y) * k, l: r.width * k, a: r.height * k }; };
-    return ['.dica', '.frase', '.balao', '.retrato', '.antena', '.um', '.meta', '.pede', '.voce', '.marca.perto', '.placar', '.marcas', '.sair'].flatMap(s =>
+    return ['.dica', '.frase', '.balao', '.retrato', '.antena', '.um', '.meta', '.pede', '.voce', '.marca.perto', '.placar', '.marcas', '.sair', '.vazio'].flatMap(s =>
       [...document.querySelectorAll('#capa ' + s)].filter(vivo).map(e => caixa(e, e.dataset.dica ? 'dica ' + e.dataset.dica : s.slice(1))));
   };
 };
@@ -115,13 +123,14 @@ const dorme = ms => new Promise(ok => setTimeout(ok, ms));
 const jogo = await abreJogo(), nav = await abreChrome({ notebook: true }), erros = [], pedidos = process.argv.slice(2);
 let falhou = 0, vistos = new Set(), casos = 0;
 
-async function confere(pg, nome, esperadas, frase, denovo = false) {
+async function confere(pg, nome, esperadas, frase, denovo = false, vazio = false) {
   const L = await pg.evaluate(() => window.__escrito()), ids = L.filter(c => c.nome.startsWith('dica ')).map(c => c.nome.slice(5)), males = [];
   for (const id of ids) vistos.add(id);
   for (const id of esperadas) if (id[0] === '!' ? ids.includes(id.slice(1)) : !ids.includes(id)) males.push(`${id[0] === '!' ? 'sobra' : 'falta'} a dica "${id}" (na tela: ${ids.join(', ') || 'nenhuma'})`);
   if (frase && !L.some(c => c.nome === 'frase')) males.push('falta a frase');
+  if (vazio && !L.some(c => c.nome === 'vazio')) males.push('falta o aviso do volante');
   // com a maquina cheia, o primeiro quadro atrasa: o que falta ganha uma segunda olhada
-  if (!denovo && males.some(m => m.startsWith('falta'))) { await dorme(800); return confere(pg, nome, esperadas, frase, true); }
+  if (!denovo && males.some(m => m.startsWith('falta'))) { await dorme(800); return confere(pg, nome, esperadas, frase, true, vazio); }
   for (const [i, a] of L.entries()) {
     if (a.x < -1 || a.y < -1 || a.x + a.l > 1281 || a.y + a.a > 721) males.push(`${a.nome} sai da tela`);
     // o rotulo "voce" acompanha a pessoa pela van, e uma dica sem fundo acompanha a bala: entre si podem encostar
@@ -182,8 +191,9 @@ async function treino(pg) {
 try {
   // cada pagina pega o proximo caso da fila. As que mais demoram entram primeiro
   const fila = CASOS.flatMap(([ids, cena, visao, muda = {}, sabe = [], ev = []]) => [false, true].map(frase => {
-    const nome = `${cena} ${ids || visao}${frase ? ' com frase' : ''}`;
-    return { nome, faz: async pg => { await pg.evaluate((...a) => window.__mostra(...a), cena, visao, muda, sabe, ev, frase); await dorme(420); await confere(pg, nome, ids.split(' ').filter(Boolean), frase); } };
+    const vazio = muda.semNinguem, nome = `${cena} ${ids || visao}${vazio ? ` volante vazio${ev.length ? ', com a trava' : ''}${muda.missao ? ', sozinho' : ''}` : ''}${frase ? ' com frase' : ''}`;
+    return { nome, faz: async pg => { await pg.evaluate((...a) => window.__mostra(...a), cena, visao, muda, sabe, ev, frase); if (vazio) await pg.waitForSelector('.vazio:not(.some)', { timeout: 8000 }).catch(() => {}); await dorme(vazio && cena === 'van' ? 1300 : 420); /* na van, a câmera ainda está chegando perto */
+     await confere(pg, nome, ids.split(' ').filter(Boolean), frase, false, vazio); } };
   })).filter(c => !pedidos.length || pedidos.some(p => c.nome.includes(p)));
   if (!pedidos.length || pedidos.some(p => p.includes('treino'))) fila.unshift({ nome: 'treino', faz: treino, fecha: true });
   await Promise.all(Array.from({ length: Math.min(4, fila.length) }, async () => {

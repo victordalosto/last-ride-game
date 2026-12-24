@@ -70,7 +70,8 @@ SEMPRE, em qualquer função
               fazendo: null | { o: 'procura' | 'pega' | 'joga', p: 0..1 }
   outros    [{ lugar, prof, x, vx, vira, pose, passo, func, manda, manual, treme, naMao, ligado, nivel, voz: { vol, corte }, lado }]
               treme: 0..1, só para o desenho da mão. ligado: false se caiu da conexão. nivel: 0 calado, 1 cochicho, 2 fala, 3 grito
-              voz: volume e corte de agudos com que a voz dele chega em você. lado: −1 | 1, em que lado da tela vai o retrato
+              voz: volume e corte de agudos com que a voz de um
+              companheiro do computador chega em você. A de gente chega sempre inteira. lado: −1 | 1, em que lado da tela vai o retrato
 
 NO VOLANTE, com func 'volante'
   painel    { kmh, seta, bateria: 'farol' | 'maca', sirene, choque, trava, trincas }

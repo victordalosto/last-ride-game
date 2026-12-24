@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { DA_ABELHA, DA_RUA, DO_RADIO, criaSonsDosAcasos, daCabine, deFora, forcaDaRua } from '../../publico/eventos.js';
 import { criaSolo } from '../../publico/solo.js';
 import { criaCompanheiro } from '../../publico/companheiro/companheiro.js';
+import { anima } from '../../publico/palco/passantes.js';
 import { PASSOS } from '../../publico/companheiro/mente.js';
 import { EVENTOS, LUGARES, PASSO } from '../../regras/numeros.js';
 import { visao, eventosDe } from '../../regras/visao.js';
@@ -91,6 +92,9 @@ test('a partida parou: os sons param. Voltou: seguem de onde estavam', () => {
   t.passa(.2); assert.deepEqual(t.tocando(), [DO_RADIO[2]]); assert.ok(Math.abs(t.fontes.at(-1).de - (3 - RADIO.antes)) < .25); t.som.cala(); assert.deepEqual(t.tocando(), []);
 });
 
+test('um saiu e outro entrou na mesma hora: a rua que se vê é a do novo, o som ainda é o do outro, e nada quebra', () => {
+  for (const { tipo } of RUA.sons) for (const daRua of [null, ...RUA.sons.map((_, qual) => ({ qual, inicio: 1000 }))]) assert.ok(Object.values(anima({ tique: 1500, daRua }, tipo)).flat().every(Number.isFinite), `${tipo}, com o som ${daRua?.qual}`);
+});
 test('o rádio acha a estação antes de falar', () => { const t = mesa(); t.v.radio = { qual: 0, inicio: t.v.tique }; t.passa(.05); assert.deepEqual(t.fontes.map(f => f.buffer.nome).sort(), ['chiado', DO_RADIO[0]]); const fala = t.fontes.find(f => f.buffer.nome !== 'chiado'); assert.ok(Math.abs(fala.em - t.ctx.currentTime - RADIO.antes) < .1); });
 
 test('a abelha: o zumbido chega, cala quando ela pousa, volta quando ela se irrita, e a picada toca', () => {

@@ -1,7 +1,8 @@
 // Le as malhas de publico/malhas (feitas por imagens/malhas.mjs) e desenha muitas copias de uma vez.
+import { busca } from '../busca.js';
 const CAB = 40;
 export async function carregaMalha(gl, nome) {
-  const r = await fetch(`/malhas/${nome}.bin`);
+  const r = await busca(`/malhas/${nome}.bin`);
   if (!r.ok) throw new Error('falta a malha ' + nome);
   const buf = await r.arrayBuffer(), d = new DataView(buf);
   const nv = d.getUint32(0, true), ni = d.getUint32(4, true), t = d.getUint32(8, true),

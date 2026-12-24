@@ -15,7 +15,7 @@ export const lugarDe = v => v.eu.func ?? 'van';
 
 // rede: a de verdade, o jogo de uma pessoa so, ou uma de mentira com a mesma cara (vitrine). solo: { missao, dificil, aoRepetir }, sozinho
 export function criaTelaDaPartida({ palco, capa, entrada, som, voz, rede, elenco, aoSair, solo = null }) {
-  let atual = null, passagem = null, ultimo = null, abriuTablet = false, quadros = 0, ligada = true, parada = false, quem = null, mouse = null, seta;
+  let atual = null, passagem = null, ultimo = null, abriuTablet = false, quadros = 0, ligada = true, parada = false, quem = null, mouse = null, seta, faltando = 0;
   const troca = lugar => { if (!parada && ligada) rede.troca(lugar); },
     interfaces = criaInterface(capa, { voz, aoSair, solo: solo && { ...solo, aoTrocar: troca }, pausa: sim => { if (!solo) return; parada = sim; rede.pausa?.(sim); if (sim) som.cala(); } }), licoes = criaLicoes(capa);
   const aviso = criaAvisoDaAbelha(capa);
@@ -44,6 +44,9 @@ export function criaTelaDaPartida({ palco, capa, entrada, som, voz, rede, elenco
     elenco.segue(v); const nome = lugarDe(v), prof = v.eu.prof, eu = [naVan(v.eu.x)[0], 400];
     // trocou de personagem: busca o lugar dele. Enquanto nao chega, aparece a van em corte
     if (prof !== quem) { quem = prof; passagem = null; for (const n of [nome, ...(v.eu.manual ? ['manual'] : [])]) elenco.pede(n, prof).catch(e => console.error(e)); }
+    // a rede falhou quando a tela dali foi buscada: pede de novo, de segundo em segundo. Se ela so esta a caminho, isto nao muda nada
+    const falta = [nome, ...(v.eu.manual ? ['manual'] : [])].filter(n => !elenco.cena(n, prof)); faltando = falta.length ? faltando + dt : 0;
+    if (faltando > 1) { faltando = 0; for (const n of falta) elenco.pede(n, prof).catch(e => console.error(e)); }
     if (nome !== atual) ultimas[nome] = v;
     if (atual === null || !elenco.cena(atual, prof)) atual = elenco.cena(nome, prof) ? nome : 'van';
     // a cena nova so entra quando ja pode aparecer
@@ -99,7 +102,7 @@ export function criaTelaDaPartida({ palco, capa, entrada, som, voz, rede, elenco
       v.eu = { ...v.eu, nivel: voz.nivel ?? 0 };          // a minha voz quem mede e este navegador; a dos outros vem na visao
       mostra(v, ev, dt);
       aviso.quadro(v);
-      licoes.quadro(v, ev, passagem ? null : atual, teclas, interfaces.livre, dt, interfaces.frase);
+      licoes.quadro(v, ev, passagem ? null : atual, teclas, interfaces.livre, dt, interfaces.frase, interfaces.parando);
     },
     fecha() {
       ligada = false; removeEventListener('keydown', desce); removeEventListener('keyup', sobe); removeEventListener('blur', larga); document.removeEventListener('visibilitychange', escondeu);

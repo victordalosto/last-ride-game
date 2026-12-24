@@ -1,4 +1,4 @@
-// A voz: microfone, teste do "segura!", conversa direta entre os navegadores, plano B pelo servidor, distância e abafado.
+// A voz: microfone, teste do "segura!", conversa direta entre os navegadores, plano B pelo servidor. O volume com que cada um chega está em vozes.js.
 /*
 O QUE AS CENAS CHAMAM
 
@@ -10,7 +10,7 @@ O QUE AS CENAS CHAMAM
                                  devolve { ok, piso, grito, texto }. ok false: texto diz "Mais alto!". Com ok, chame rede.pronto({ mic: true, piso, grito })
   voz.nivel                      o seu, agora: 0 calado, 1 cochicho, 2 fala, 3 grito
   voz.medidor                    0..1, para desenhar uma barra
-  voz.quadro(v)                  uma vez por quadro, com a visão: aplica distância, parede e barulho em cada voz
+  voz.quadro(v)                  uma vez por quadro, com a visão: quem caiu da conexão fica mudo, e o lado de onde cada voz vem. O volume é sempre inteiro
   voz.mudo(true | false)
   voz.caminho(lugar)             'direta' | 'servidor' | null, por onde passa a voz com aquela pessoa
 
@@ -19,6 +19,7 @@ O QUE AS CENAS CHAMAM
 */
 import { VOZ } from '../regras/numeros.js';
 import { nivelDaVoz, testeDaVoz } from '../regras/voz.js';
+import { criaOuvido } from './vozes.js';
 
 const JOGA_IGUAL = 'Sem microfone você joga igual, só não fala.';
 const AVISOS = {
@@ -26,7 +27,7 @@ const AVISOS = {
   negado: `O navegador não deixou usar o microfone. ${JOGA_IGUAL}`,
   sem: `Nenhum microfone encontrado. ${JOGA_IGUAL}`,
 };
-const SILENCIO = -90, MEDE = 30; // dB, e milissegundos entre uma medida e outra
+const SILENCIO = -90, MEDE = 30, NIVELA = 50; // dB, e milissegundos entre uma medida e outra: da minha voz, e da dos outros
 const MEDIDA = 'uc-voz'; // o silêncio e o grito de quem usa este navegador, para quem volta não gritar de novo
 const media = l => l.reduce((s, x) => s + x, 0) / l.length;
 const quieta = l => media([...l].sort((a, b) => a - b).slice(0, Math.ceil(l.length / 2))); // a metade mais quieta: um resto de fala no começo não conta
@@ -36,7 +37,7 @@ const espera = ms => new Promise(ok => setTimeout(ok, ms));
 function decibeis(d) { let soma = 0; for (const x of d) soma += x * x; return Math.max(SILENCIO, 10 * Math.log10(soma / d.length || 1e-9)); }
 
 export function criaVoz({ rede, som, stun = fetch('/config.json').then(r => r.json()).then(c => c.stun, () => '') }) {
-  const pares = new Map(); // lugar -> a conversa com aquela pessoa
+  const pares = new Map(); let relogio = null; // lugar -> a conversa com aquela pessoa. relogio: o que acerta o volume delas
   let ctx = null, trilha = null, fluxo = null, analisa = null, dados = null, capta = null, calado = false;
   let conversa = false, voltando = false, aquecida = false; // conversa: já passou pelo microfone, com ou sem ele, e pode falar com os outros
   let medida = null, volumes = [], db = SILENCIO, falou = -Infinity;
@@ -106,31 +107,23 @@ export function criaVoz({ rede, som, stun = fetch('/config.json').then(r => r.js
 
   // ---------- cada um dos outros ----------
 
-  /** Por onde a voz dele passa até o meu ouvido: abafado, volume, lado. */
-  function criaOuvido() {
-    const claro = ctx.sampleRate / 2.1, filtro = ctx.createBiquadFilter(), ganho = ctx.createGain(), lado = ctx.createStereoPanner();
-    filtro.type = 'lowpass'; filtro.frequency.value = claro; filtro.Q.value = 0.3;
-    filtro.channelCount = 2; filtro.channelCountMode = 'explicit'; // a voz direta vem em dois canais e a do servidor em um: assim chegam no mesmo volume
-    filtro.connect(ganho).connect(lado).connect(som.saida);
-    return {
-      entra: filtro, sai: lado,
-      poe({ vol, corte }, onde = 0) {
-        const t = ctx.currentTime;
-        ganho.gain.setTargetAtTime(vol, t, 0.05); filtro.frequency.setTargetAtTime(Math.min(corte, claro), t, 0.05); lado.pan.setTargetAtTime(onde * 0.3, t, 0.1);
-      },
-    };
+  let nivelou = 0;
+  /** Acerta o volume de cada um, e pede espaço ao resto do som enquanto alguém fala. */
+  function nivela() {
+    const agora = performance.now(), dt = Math.min(0.25, (agora - nivelou) / 1000); nivelou = agora;
+    som.conversa([...pares.values()].filter(p => p.ouvido.mede(dt)).some(p => p.ligado));
   }
 
   /** direta: ouço esta pessoa sem passar pelo servidor. pedi: pedi a voz dela por lá. precisa: ela pediu a minha. */
   function criaPar(lugar) {
-    const p = { lugar, ouvido: criaOuvido(), pc: null, vez: null, direta: false, pedi: false, precisa: false, fonte: null, fita: null, toca: null, gelo: [], chamou: 0, relogio: null };
-    pares.set(lugar, p);
+    const p = { lugar, ouvido: criaOuvido({ ctx, som }), ligado: true, pc: null, vez: null, direta: false, pedi: false, precisa: false, fonte: null, fita: null, toca: null, gelo: [], chamou: 0, relogio: null };
+    pares.set(lugar, p); if (pares.size === 1) { nivelou = performance.now(); relogio ??= setInterval(nivela, NIVELA); }
     rede.sinal(lugar, { oi: true }); // o que a outra mandou antes de eu ligar a voz se perdeu: ela manda de novo
     if (!globalThis.RTCPeerConnection) pede(p, true); else if (rede.lugar < lugar) chama(p); else aguarda(p); // quem tem o lugar menor chama
     return p;
   }
 
-  function fecha(p) { clearTimeout(p.relogio); desliga(p); p.toca?.fecha(); p.ouvido.sai.disconnect(); pares.delete(p.lugar); }
+  function fecha(p) { clearTimeout(p.relogio); desliga(p); p.toca?.fecha(); p.ouvido.fecha(); pares.delete(p.lugar); if (!pares.size) { clearInterval(relogio); relogio = null; som.conversa(false); } }
 
   function desliga(p) {
     if (p.pc) { p.pc.onconnectionstatechange = p.pc.onicecandidate = p.pc.ontrack = null; p.pc.close(); }
@@ -229,7 +222,7 @@ export function criaVoz({ rede, som, stun = fetch('/config.json').then(r => r.js
 
   // ---------- juntando ----------
 
-  /** Quem entrou, quem saiu. Fora da fuga todos se ouvem de perto. */
+  /** Quem entrou, quem saiu. */
   function acerta() {
     if (rede.estado === 'voltando') return; // a voz direta não depende do servidor: segue
     // a primeira conexão de voz trava a página por até um segundo: melhor agora, ao entrar na sala, que no meio de uma curva
@@ -239,7 +232,7 @@ export function criaVoz({ rede, som, stun = fetch('/config.json').then(r => r.js
     const gente = rede.sala?.gente.filter(g => g.lugar !== rede.lugar) ?? [];
     for (const p of [...pares.values()]) if (!gente.some(g => g.lugar === p.lugar)) fecha(p);
     for (const g of gente) if (g.ligado && !pares.has(g.lugar)) criaPar(g.lugar);
-    if (rede.estado !== 'partida') for (const p of pares.values()) p.ouvido.poe({ vol: 1, corte: VOZ.cortes[0] });
+    if (rede.estado !== 'partida') for (const p of pares.values()) { p.ligado = true; p.ouvido.poe(1); }
   }
 
   rede.aoMudar(acerta);
@@ -248,7 +241,7 @@ export function criaVoz({ rede, som, stun = fetch('/config.json').then(r => r.js
 
   const voz = {
     nivel: 0, medidor: 0, microfone, testa,
-    quadro(v) { for (const o of v.outros) pares.get(o.lugar)?.ouvido.poe(o.ligado ? o.voz : { ...o.voz, vol: 0 }, o.lado); },
+    quadro(v) { for (const o of v.outros) { const p = pares.get(o.lugar); if (p) { p.ligado = o.ligado; p.ouvido.poe(o.ligado ? 1 : 0, o.lado); } } },
     mudo(sim) { calado = sim; if (trilha) trilha.enabled = !sim; },
     caminho(lugar) { const p = pares.get(lugar); return !p ? null : p.direta ? 'direta' : p.toca ? 'servidor' : null; },
     /** O último nó da voz de alguém, antes da saída geral. Os testes medem aqui. */

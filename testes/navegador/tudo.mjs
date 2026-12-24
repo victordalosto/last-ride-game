@@ -13,10 +13,10 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAIDA = path.join(AQUI, '..', 'saida');
 // quantas páginas cada um abre ao mesmo tempo
-const PAGINAS = { partida: 3, queda: 3, conversa: 3, voz: 3, entrada: 4, telas: 4, dicas: 4, aoAcaso: 3, 'acasos --so=juntos': 3, operacao: 2, 'partida --so=2': 2 }, CABEM = +(process.argv.find(a => a.startsWith('--paginas='))?.split('=')[1] ?? 6), pesa = n => Math.min(CABEM, PAGINAS[n] ?? PAGINAS[n.split(' ')[0]] ?? 1);
+const PAGINAS = { partida: 3, queda: 3, conversa: 3, voz: 3, entrada: 4, telas: 4, dicas: 4, aoAcaso: 3, semNinguem: 2, vozNoJogo: 3, 'acasos --so=juntos': 3, operacao: 2, 'partida --so=2': 2 }, CABEM = +(process.argv.find(a => a.startsWith('--paginas='))?.split('=')[1] ?? 6), pesa = n => Math.min(CABEM, PAGINAS[n] ?? PAGINAS[n.split(' ')[0]] ?? 1);
 const PARTES = { partida: ['--so=3', '--so=2'], operacao: ['--longe=0', '--longe=40', '--longe=90'], acasos: ['--so=abelha', '--so=rua', '--so=juntos'], ouvido: ['--lugar=1', '--acaso=mandelao', '--acaso=radio'] }, emPartes = n => PARTES[n]?.map(x => `${n} ${x}`) ?? [n];
 // os mais demorados primeiro, para a fila acabar junto
-const TODOS = ['partida', 'operacao', 'queda', 'conversa', 'telas', 'dicas', 'treino', 'voz', 'aoAcaso', 'acasos', 'missoes', 'abertura', 'sozinho', 'entrada', 'sons', 'ouvido', 'medir'], SOZINHOS = new Set(['medir']);
+const TODOS = ['partida', 'operacao', 'queda', 'conversa', 'telas', 'dicas', 'treino', 'voz', 'vozNoJogo', 'aoAcaso', 'acasos', 'engasgo', 'semNinguem', 'missoes', 'abertura', 'sozinho', 'entrada', 'sons', 'ouvido', 'medir'], SOZINHOS = new Set(['medir']);
 const um = process.argv.includes('--um'), pedidos = process.argv.slice(2).filter(a => !a.startsWith('--')), existe = n => fs.existsSync(path.join(AQUI, n + '.mjs'));
 for (const n of pedidos) if (!existe(n)) { console.log(`não existe o roteiro "${n}". Os que existem: ${TODOS.join(', ')}`); process.exit(1); }
 const quais = (pedidos.length ? pedidos : TODOS.filter(existe)).flatMap(emPartes); fs.mkdirSync(SAIDA, { recursive: true });

@@ -1,6 +1,7 @@
 // Soma na hora as imagens calculadas antes, uma por luz, e empilha as camadas que se mexem.
 // Uma vista = { tela:[x,y,l,a] onde aparece, mundo:[x,y,l,a] que pedaco da cena mostra }, tudo em pixels de 1280 x 720.
 import { programa, poe, textura, alvo, liga, desenhaQuadrado, TELA_CHEIA } from './gl.js';
+import { busca } from '../busca.js';
 
 export const VERT = `in vec2 aP; uniform vec4 uRet, uMundo, uFolha; uniform vec2 uPivo, uAnda; uniform mat2 uM; out vec2 vUv, vP, vL;
 void main() {
@@ -99,7 +100,7 @@ export function criaCompositor(gl, { escala = 1.5, pasta = '/imagens/' } = {}) {
   const fbo = gl.createFramebuffer(), fator = reg => Math.min(1, escala / (reg.esc ?? 1.5));
 
   async function abreImagem(nome, sufixo, reg) {
-    const r = await fetch(`${pasta}${nome}.${sufixo}.webp?v=${reg.v ?? 0}`);
+    const r = await busca(`${pasta}${nome}.${sufixo}.webp?v=${reg.v ?? 0}`);
     if (!r.ok) throw new Error('falta a imagem ' + nome);
     const op = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
       b = await r.blob(), k = fator(reg),
@@ -123,7 +124,7 @@ export function criaCompositor(gl, { escala = 1.5, pasta = '/imagens/' } = {}) {
 
   // cada imagem vira uma textura de seis fatias: cor de cada luz com a sombra no alfa, e os dados
   async function carregaUma(nome) {
-    manifesto ??= fetch(pasta + 'manifesto.json').then(r => r.json());
+    manifesto ??= busca(pasta + 'manifesto.json').then(r => r.json()).catch(e => { manifesto = null; throw e; });
     const reg = (await manifesto)[nome];
     if (!reg) throw new Error('imagem fora do manifesto: ' + nome);
     const [som, dados, ...cores] = await Promise.all([

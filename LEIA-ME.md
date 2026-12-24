@@ -82,6 +82,7 @@ Cada som é um MP3 em `publico/sons/`. `amigo/` são os gemidos, os gritos e os 
 - **Mais uma fala do amigo:** ponha o arquivo em `amigo/`, acrescente o nome na lista do tipo dele em `publico/gravacoes.js`, e some um na conta de `AMIGO.falas`, em `regras/numeros.js`. É lá também que se muda de quanto em quanto tempo ele exagera.
 - **Trocar um som da rua ou do rádio:** além do arquivo, acerte a duração dele em `EVENTOS`, em `regras/numeros.js`. Para pôr mais um, acrescente também o nome na lista, em `publico/eventos.js`. Cada um só toca de novo depois de todos os outros.
 - **Trocar a música dos menus:** é `menu/perseguicao.mp3`. O trecho que se repete e o volume estão em `MUSICA`, e quanto se ouve em cada tela, em `MESAS`, tudo em `publico/gravacoes.js`. Trocou a música, troque o crédito em `publico/cenas/entrada.js`.
+- **A voz de vocês alta ou baixa demais:** `SAIDA`, em `publico/vozes.js`. Todo microfone chega do mesmo tamanho, então vale para todos. `CONVERSA`, em `publico/som.js`, é quanto o jogo e os acasos abaixam enquanto alguém fala.
 - **Acasos altos ou baixos demais:** `MESA`, no começo de `publico/eventos.js`, em decibéis. `CEDE`, ao lado, é quanto o resto do jogo abaixa enquanto eles tocam. `AMBIENTE`, em `publico/som.js`, é o volume do resto o tempo todo.
 - **Conferir:** `npm test` avisa se falta ou sobra algum arquivo. `node testes/navegador/ouvido.mjs` grava em `testes/saida/ouvido.wav` como soa um minuto de fuga. Com `--acaso=moto`, já com a moto passando.
 

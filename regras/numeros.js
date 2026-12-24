@@ -380,6 +380,8 @@ export const DINHEIRO = {
 export const LUZ = { troca: 0.15, apagao: 0.5, // apagado o fogo, a luz volta depois deste tempo
   setaPisca: 0.4, vento: 0.5 };
 
+// Como um som de dentro da van chega de longe: o bipe, o monitor, o amigo, os companheiros do computador. A voz de gente de verdade não passa por
+// aqui: chega sempre inteira, e o volume dela está em publico/vozes.js
 export const VOZ = {
   perto: 1.4, longe: 5.4, sobra: 0.22, cortes: [20000, 900], // dentro de `perto`, voz inteira; em `longe`, sobra 22% e abafada
   parede: { aberta: { vol: 0.8, corte: 3000 }, fechada: { vol: 0.35, corte: 600 } },

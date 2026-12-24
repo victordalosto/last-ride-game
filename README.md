@@ -4,7 +4,7 @@
 
 O assalto deu certo até a saída, quando balearam um amigo de vocês. Hospital não dá: a polícia está em todos. O jeito é operar na van, em movimento, e chegar ao posto antes que fechem o cerco.
 
-**Última Carona** é um jogo cooperativo para 2 ou 3 pessoas, que abre no navegador por um link. Ninguém vê a tela do outro, e a voz faz parte do jogo: de longe ela chega baixa e abafada, e a sirene e o motor cobrem tudo.
+**Última Carona** é um jogo cooperativo para 2 ou 3 pessoas, que abre no navegador por um link. Ninguém vê a tela do outro, e a voz faz parte do jogo: é falando que um sabe o que o outro está vendo.
 
 <p align="center">
   <img src="prints/entrada.webp" alt="A tela de entrada: a van foge pela avenida, à noite, com a polícia atrás">

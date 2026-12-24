@@ -2,6 +2,7 @@
 import { boca } from '../palco/palco.js';
 import { tecla } from '../dicas.js';
 import { METAS, textoDaFala, URGENTE } from '../falas.js';
+import { criaVolanteVazio } from '../volanteVazio.js';
 import { criaMarcas, icone } from './marcas.js';
 
 export const PROFS = { moto: 'Motorista', cir: 'Cirurgião', ati: 'Atiradora' }, ORDEM = ['moto', 'cir', 'ati'];
@@ -20,8 +21,8 @@ const FALTA = { bala: 'Ainda falta tirar a bala.', rastreador: 'O rastreador ain
 // onde ficam a antena e os retratos em cada tela. Sozinho, os tres retratos ficam sempre no alto, a esquerda
 const ANTENA = { porta: [960, 26] },
   AO_LADO_DO_MANUAL = [960, 26], RETRATOS = { porta: 96, van: 292 };
-// a altura das frases. Ao volante, embaixo do retrovisor
-const ALTURA = { volante: 196 };
+// a altura das frases. Ao volante, embaixo do retrovisor. Com o aviso de que ninguem dirige, mais em cima: na caixinha ele taparia as luzes
+const ALTURA = { volante: 196 }, COM_AVISO = 14;
 // o que cada funcao e, para o desenho ao lado do retrato
 const FUNCAO = { volante: 'volante', cirurgia: 'ferida', caixinha: 'caixinha', porta: 'porta', massagem: 'massagem', arma: 'arma', fogo: 'fogo' };
 const PEDE = [['KeyW', 'W', 'acelera'], ['KeyS', 'S', 'freia'], ['KeyA', 'A', 'esquerda'], ['KeyD', 'D', 'direita'], ['KeyF', 'F', 'luz']];
@@ -46,11 +47,11 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
     <div class="canto"><div class="trio">${solo ? ORDEM.map((p, i) => `<button type="button" class="um" data-prof="${p}" style="--cor:var(--${p})">${retrato(p, 0, 60)}${tecla(i + 1)}<em></em></button>`).join('') : ''}</div><div class="meta some"><i></i><span></span><b></b></div></div>
     <div class="antena some"><svg width="112" height="84" viewBox="-14 -42 112 84">${[1, 2, 3, 4].map(i => `<g>${arco(12 + 15 * i, .72)}</g>`).join('')}<circle r="9"/><path d="M0 9 V38"/></svg></div>
     <div class="pede some"><h5>Peça</h5>${PEDE.map(([c, t, o]) => `<p data-c="${c}">${tecla(t)}${o}</p>`).join('')}</div>
-    <div class="voce some">você</div><div class="alto"><div class="frase some"></div></div><div class="recado cartao some"></div>`
+    <div class="voce some">você</div><div class="alto"><div class="vazio some">${icone('volante', 40)}<span></span><i></i></div><div class="frase some"></div></div><div class="recado cartao some"></div>`
   );
   const $ = s => raiz.querySelector(s), [esq, dir, vozes] = raiz.children, canto = $('.canto'), trio = [...raiz.querySelectorAll('.um')], meta = $('.meta'), antena = $('.antena'),
-    voce = $('.voce'), alto = $('.alto'), frase = $('.frase'), recado = $('.recado'), pede = $('.pede'), caras = new Map(), ondas = new Map(), marcas = criaMarcas(raiz);
-  let cartao = null, ditos = [], etapaVista = null, batida = 0, toque = null, relogio = 0, pose = '', falas = [], feitas = null, comemora = null, resposta = null;
+    voce = $('.voce'), alto = $('.alto'), frase = $('.frase'), recado = $('.recado'), pede = $('.pede'), vazio = $('.vazio'), caras = new Map(), ondas = new Map(), marcas = criaMarcas(raiz), volante = criaVolanteVazio();
+  let cartao = null, ditos = [], etapaVista = null, batida = 0, toque = null, relogio = 0, pose = '', falas = [], feitas = null, comemora = null, resposta = null, parando = false;
   for (const b of trio) b.onclick = () => solo.aoTrocar(ORDEM.indexOf(b.dataset.prof));
 
   // ---------- quem fala ----------
@@ -77,7 +78,7 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
       if (c.d.parentNode !== casa) casa.append(c.d);
       const cara = boca(o.nivel, s);
       if (c.cara !== cara) { c.cara = cara; mudaCara(c.i, o.prof, cara); }
-      c.d.classList.toggle('fora', !o.ligado); c.ondas.setAttribute('transform', mostraNivel(c.ondas, o.nivel, o.voz.vol, s));
+      c.d.classList.toggle('fora', !o.ligado); c.ondas.setAttribute('transform', mostraNivel(c.ondas, o.nivel, 1, s));
     }
     // sozinho: os tres, sempre na mesma ordem, com a tecla de cada um e o que esta fazendo
     for (const b of trio) {
@@ -98,7 +99,7 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
       if (!g || !c?.boca || !g.nivel) { if (o) poe(o.style, 'display', 'none'); continue; }
       if (!o) { vozes.insertAdjacentHTML('beforeend', `<g>${ONDAS}</g>`); ondas.set(prof, o = vozes.lastChild); }
       poe(o.style, 'display', '');
-      const treme = mostraNivel(o.firstChild, g.nivel, g.voz.vol, s);
+      const treme = mostraNivel(o.firstChild, g.nivel, solo ? g.voz.vol : 1, s); // a voz de gente chega sempre inteira; a dos companheiros, conforme a distancia
       o.setAttribute(
         'transform',
         `translate(${((c.boca[0] - mx) * k).toFixed(1)} ${((c.boca[1] - my) * k).toFixed(1)}) scale(${g.vira * .8 * k} ${.8 * k}) ${treme}`
@@ -148,10 +149,16 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
     poe(meta.children[1], 'textContent', METAS[qual.id]?.[comemora ? 1 : 0] ?? ''); poe(meta.lastChild, 'textContent', qual.quanto && qual.quanto[1] > 1 ? `${qual.quanto[0]} de ${qual.quanto[1]}` : '');
   }
   // ---------- quem sou eu, a antena, a frase da etapa, o que da para pedir ----------
+  // ate que altura vai o que esta escrito no alto, no meio da tela, ou 0
+  const tem = no => !no.classList.contains('some') && !no.classList.contains('lateral'), escrito = () => tem(vazio) || tem(frase) || falas.some(f => f.d.parentNode === alto) ? alto.offsetTop + alto.offsetHeight : 0;
   function euNaCena(v, cena) {
     const [mx, my, ml] = cena?.mundo ?? [0, 0, 1280], k = 1280 / ml, eu = cena?.corpos.get(v.eu.prof);
-    voce.classList.toggle('some', !eu?.alto || v.eu.manual);
-    if (eu?.alto) voce.style.transform = `translate(${((eu.alto[0] - mx) * k).toFixed(1)}px, ${((eu.alto[1] - my) * k).toFixed(1)}px) translate(-50%, -100%)`;
+    if (!eu?.alto || v.eu.manual) return voce.classList.add('some');
+    // com a camera perto, a cabeca de quem esta de pe chega no alto da tela. O rotulo da a vez ao que esta escrito la: o aviso do volante, a frase e a
+    // dica que vem embaixo dela, e, sozinho, o que falta fazer, embaixo dos retratos
+    const x = (eu.alto[0] - mx) * k, y = (eu.alto[1] - my) * k - 7, ate = escrito();
+    voce.classList.toggle('some', ate > 0 && y - 35 < ate + (parando ? 0 : 64) || !!solo && x < 240 && y - 35 < 128);
+    voce.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
   function bipe(v, nome, dt) {
     const B = v.bipe;
@@ -163,6 +170,15 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
     if (pose !== onde) { pose = onde; antena.style.left = x + 'px'; antena.style.top = y + 'px'; }
     poe(antena.dataset, 'arcos', String(B.arcos)); antena.classList.toggle('chiado', B.chiado);
     antena.style.setProperty('--b', (B.chiado ? .3 + .7 * Math.random() : batida).toFixed(2));
+  }
+  // ninguem dirigindo. Com a trava do Motorista segurando, o aviso e calmo e a barra mostra quanto falta; sem ela, a van esta parando
+  function semNinguem(v, ev, cena, dt, espera) {
+    const q = volante.quadro(v, ev, dt), mostra = !!q && !espera; parando = mostra && q.trava <= 0;
+    vazio.classList.toggle('some', !mostra); if (!mostra) return;
+    // na van em corte, o calmo vai para o canto, do lado do volante: no meio empurraria a dica para cima das pessoas
+    vazio.classList.toggle('trava', !parando); vazio.classList.toggle('lateral', !parando && !!cena); vazio.lastChild.style.transform = `scaleX(${q.trava.toFixed(3)})`;
+    const html = parando ? `Ninguém no volante!${v.eu.manual ? '' : `<small>a van está parando: ${v.van.kmh} km/h</small>`}` : 'A trava segura o volante';
+    if (vazio.html !== html) vazio.children[1].innerHTML = vazio.html = html;
   }
   // uma frase de cada vez: o que acabou de acontecer comigo vale mais que a etapa
   // As frases do alto, uma de cada vez, na ordem em que as coisas aconteceram. ja: a resposta a algo que a pessoa acabou de fazer passa na frente
@@ -201,8 +217,9 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
 
   return {
     get livre() { return !cartao; },
-    // ate que altura vai o que esta escrito no alto, ou 0
-    get frase() { const tem = !frase.classList.contains('some') || falas.some(f => f.d.parentNode === alto); return tem ? alto.offsetTop + alto.offsetHeight : 0; },
+    get frase() { return escrito(); },
+    // ninguem dirige, e o aviso vermelho esta no alto
+    get parando() { return parando; },
     abre() { capa.append(raiz); },
     /** As teclas de pedir que estao apertadas agora, para acender. */
     pedindo(teclas) { for (const p of pede.querySelectorAll('p')) p.classList.toggle('sim', teclas.has(p.dataset.c)); },
@@ -210,11 +227,11 @@ export function criaInterface(capa, { voz, aoSair, solo = null, pausa = () => {}
       relogio += dt;
       const s = relogio;
       const daVan = v.eu.manual ? null : cena; // com o tablet aberto, o que dizem vai para o alto: em cima dele taparia um desenho
-      ouve(v, ev); pessoas(v, cena ? 'van' : nome, s); vozesNaVan(v, daVan, s); falam(v, daVan, dt); marcas.quadro(v, cena); euNaCena(v, cena); bipe(v, nome, dt); objetivo(v, dt);
+      const caiu = solo ? null : rede.sala?.pausa;
+      ouve(v, ev); pessoas(v, cena ? 'van' : nome, s); vozesNaVan(v, daVan, s); falam(v, daVan, dt); semNinguem(v, ev, daVan, dt, !!caiu); marcas.quadro(v, cena, parando); euNaCena(v, cena); bipe(v, nome, dt); objetivo(v, dt);
       anuncia(v, ev, dt); pedidos(v, nome, rede, dt);
-      if (nome) poe(alto.style, 'top', (v.eu.manual ? 8 : ALTURA[nome] ?? 30) + 'px');
-      const caiu = solo ? null : rede.sala?.pausa,
-        t = rede.estado === 'voltando'
+      if (nome) poe(alto.style, 'top', (v.eu.manual ? 8 : vazio.classList.contains('some') || vazio.classList.contains('lateral') ? ALTURA[nome] ?? 30 : COM_AVISO) + 'px');
+      const t = rede.estado === 'voltando'
           ? 'Voltando para a van...'
           : caiu ? `A conexão ${caiu.map(p => DE[p]).join(' e ')} caiu. A fuga espera.` : null;
       if (t) poe(recado, 'textContent', t);

@@ -34,8 +34,8 @@ export function criaTelaDaSala({ palco, capa, rede, voz, som, elenco, trilha, ao
     grito: () => '<h4>Grite agora:</h4><p class="brado">SEGURA!</p><meter min="0" max="1"></meter>',
     fraco: () =>
       `<h4>${recado}</h4><p>Grite <b>“segura!”</b> como se a van fosse bater.</p><button type="button" data-a="microfone">Tentar de novo</button><button type="button" class="leve" data-a="sem">Jogar sem microfone</button>`,
-    // pronta, a pessoa experimenta: cochicho, fala e grito chegam diferente na van
-    pronto: () => `<h4>Voz pronta</h4><div class="niveis">${['cochicho', 'fala', 'grito'].map(n => `<span>${n}</span>`).join('')}</div><meter min="0" max="1"></meter><p>Experimente. Na van, de longe, a voz chega abafada.</p>`,
+    // pronta, a pessoa experimenta: cochicho, fala e grito aparecem na van, nas ondas em volta do rosto dela
+    pronto: () => `<h4>Voz pronta</h4><div class="niveis">${['cochicho', 'fala', 'grito'].map(n => `<span>${n}</span>`).join('')}</div><meter min="0" max="1"></meter><p>Experimente. Na van, todos se ouvem de qualquer lugar.</p>`,
     sem: () => `<h4>Sem microfone</h4><p>${recado}</p>`,
   };
   function poeVoz(estado) { teste = estado; cx.innerHTML = VOZ[estado](); cx.dataset.estado = estado; }

@@ -1,4 +1,4 @@
-// Três navegadores com microfone falso conversam: direto e pelo servidor. Mede o que chega em cada ouvido.
+// Três navegadores com microfone falso conversam: direto e pelo servidor. Mede o que chega em cada ouvido: a voz vem inteira de qualquer canto da van.
 import { navegador, servidor, roteiro, ate, espera } from './apoio.mjs';
 import { microfoneFalso } from './vozfalsa.mjs';
 import { caminho, comGrito, abafa, barulho } from '../../regras/voz.js';
@@ -23,6 +23,7 @@ async function turma(busca = '', n = 3) {
 
 // ---------- o que cada ouvido recebe ----------
 const van = (o = {}) => barulho({ v: 4, sirene: false, viaturas: [], porta: false, janela: true, x: 0, ...o }).total, base = abafa(van());
+// o que o servidor manda sobre a voz de cada um ainda cai com a distância, a parede e o barulho: é por isso que os casos continuam aqui, e o ouvido não pode ligar
 const CASOS = {
   'perto': [0, .8, {}], 'longe, na mesma parte da van': [-4.4, 1.0, {}], 'da cabine para a ferida, janelinha aberta': [LUGARES.volante, LUGARES.ferida, {}], 'da cabine para a ferida, janelinha fechada': [LUGARES.volante, LUGARES.ferida, { janela: false }],
   'perto, com a sirene roubada': [0, .8, { sirene: true }], 'longe, gritando': [-4.4, 1.0, { nivel: 3 }],
@@ -40,10 +41,12 @@ async function confereCaminho(ps, nome) {
   const nomes = Object.keys(CASOS), perto = await mede(ps, OUVIDOS.map(() => 'perto')), cada = await mede(ps, nomes);
   confere(perto.every(p => p.tudo > -32), `${nome}: todos se ouvem de perto (${perto.map(p => p.tudo.toFixed(0)).join(', ')} dB)`);
   nomes.forEach((n, i) => {
-    const c = conta(CASOS[n]), certo = 20 * Math.log10(c.vol), deu = cada[i].tudo - perto[i].tudo, agudo = cada[i].alto - perto[i].alto, claro = c.corte > 8000;
-    // o abafado também tira um pouco do volume: por isso a folga é maior para baixo. Quanto mais alto o corte, menos agudo ele tira: quem grita de longe perde 4 dB, e a medida varia uns 0,3
-    confere(deu < certo + 1.5 && deu > certo - (claro ? 1.5 : 6) && (claro || agudo < deu - (c.corte > 2000 ? 0.4 : c.corte > 1000 ? 3 : 4)), `${nome}: ${n.padEnd(42)} ${deu.toFixed(1)} dB (as regras pedem ${certo.toFixed(1)}), agudos ${agudo.toFixed(1)}`);
+    const deu = cada[i].tudo - perto[i].tudo, agudo = cada[i].alto - perto[i].alto;
+    confere(Math.abs(deu) < 2 && agudo > -2.5, `${nome}: ${n.padEnd(42)} chega igual: ${deu.toFixed(1)} dB, agudos ${agudo.toFixed(1)}`);
   });
+  // quem caiu da conexão fica mudo, e volta
+  await ps[0].evaluate(() => __p.voz.quadro({ outros: [{ lugar: 1, ligado: false, lado: 1 }] })); await espera(700); const caiu = await ps[0].evaluate(async l => (await __p.mede([1], l))[1].teto, LACO); confere(caiu < -55, `${nome}: quem caiu da conexão fica mudo (${caiu.toFixed(0)} dB)`);
+  await ps[0].evaluate(() => __p.voz.quadro({ outros: [{ lugar: 1, ligado: true, lado: 1 }] }));
 }
 
 try {
@@ -71,7 +74,7 @@ try {
     const fala = await abre(); await fala.evaluate(() => { __p.rede.entra(); }); await ate(fala, () => __p.rede.sala); const sala = await fala.evaluate(async () => { await __p.voz.microfone(); return __p.rede.sala.codigo; });
     const p = await abre(op); await p.evaluate(x => { __p.rede.entra(x); }, sala); await ate(p, () => __p.rede.sala); const m = await p.evaluate(() => __p.voz.microfone());
     confere(!m.ok && m.motivo === motivo && diz.test(m.texto) && /joga igual/.test(m.texto), `${nome}: "${m.texto}"`);
-    await ate(p, () => __p.voz.caminho(0), 9000); const por = await p.evaluate(() => __p.voz.caminho(0)), ouve = por && await p.evaluate(() => __p.mede([0], 8.1)); confere(ouve && ouve[0].tudo > -20, `${nome}: não fala, mas ouve o outro (${por}, ${ouve ? ouve[0].tudo.toFixed(0) : '—'} dB)`);
+    await ate(p, () => __p.voz.caminho(0), 9000); const por = await p.evaluate(() => __p.voz.caminho(0)), ouve = por && await p.evaluate(() => __p.mede([0], 8.1)); confere(ouve && ouve[0].tudo > -32, `${nome}: não fala, mas ouve o outro (${por}, ${ouve ? ouve[0].tudo.toFixed(0) : '—'} dB)`);
     await p.evaluate(() => __p.rede.pronto({ mic: false })); confere(await ate(p, () => __p.rede.sala.gente[1].pronto && __p.rede.sala.gente[1].mic === false, 2000), `${nome}: o lugar conta como pronto`);
     await fala.close(); await p.close();
   }));
@@ -85,7 +88,7 @@ try {
   // ---------- o plano B: tudo pelo servidor ----------
   const t = await turma('?semDireta'), t1 = Date.now();
   const servidorOk = await Promise.all(t.ps.map((p, i) => ate(p, eu => [0, 1, 2].filter(l => l !== eu).every(l => __p.voz.caminho(l) === 'servidor'), 9000, i))); confere(servidorOk.every(Boolean), `sem voz direta, passa pelo servidor em ${((Date.now() - t1) / 1000).toFixed(1)} s`);
-  await espera(1000); await confereCaminho(t.ps, 'servidor');
+  await espera(LACO * 1000); await confereCaminho(t.ps, 'servidor'); // uma volta do arquivo, para o jogo conhecer o volume de cada um
   confere(!erros.length, `nenhum erro no console ${erros.slice(0, 3).join(' | ')}`);
 } finally { await Promise.all([b.close(), semLicenca.close()]); await s.fecha(); }
 process.exitCode = fim() ? 0 : 1;

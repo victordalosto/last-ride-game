@@ -17,7 +17,8 @@ const estado = page => page.evaluate(() => { const { rede, v, quadros } = __uc, 
 async function joga(ps, limite) {
   const etapas = new Set(), funcoes = ps.map(() => new Set()), t0 = Date.now(), antes = await estado(ps[0]); let e;
   do {
-    await espera(400); e = await Promise.all(ps.map(estado));
+    await espera(400); e = await Promise.all(ps.map(estado)); const q = p.s.srv.espia(ps.sala);
+    if (!inteira && q && !q.incendio.acendeu && q.tique * numeros.PASSO > 50) q.incendio.dano = numeros.FOGO.primeiro; // numa fuga limpa demais a van não pegaria fogo, e ninguém passaria pelo extintor
     e.forEach((x, i) => { if (x.etapa) etapas.add(x.etapa); if (x.func) funcoes[i].add(x.func); });
   } while (e[0].estado === 'partida' && Date.now() - t0 < limite * 1000);
   return { fim: e[0].fim, todos: e.every(x => x.fim && JSON.stringify(x.fim) === JSON.stringify(e[0].fim)), etapas, funcoes, porSegundo: Math.round((e[0].quadros - antes.quadros) / (Date.now() - t0) * 1000) };
@@ -46,6 +47,6 @@ async function perde(ps) {
 
 try {
   for (const n of turmas) { const ps = await p.turma(n); await ateGanhar(ps); if (n === 3 && !inteira) await perde(ps); await Promise.all(ps.map(x => x.close())); }
-  confere(!p.segredos.length && p.fotos > 500, `${p.fotos} fotos recebidas, nenhuma com o que não devia ${[...new Set(p.segredos)]}`); confere(!p.erros.length, `nenhum erro no console ${p.erros.slice(0, 3).join(' | ')}`);
+  confere(!p.segredos.length && p.fotos > 500, `${p.fotos} fotos recebidas, nenhuma com o que não devia ${[...new Set(p.segredos)]}`); confere(!p.erros.length, `nenhum erro no console ${p.erros.length ? `(${p.erros.length}) ${[...new Set(p.erros)].slice(0, 3).join(' | ')}` : ''}`);
 } finally { await p.fecha(); }
 process.exitCode = fim() ? 0 : 1; if (PAGINA !== '/') console.log('  (página de testes, sem as cenas)');

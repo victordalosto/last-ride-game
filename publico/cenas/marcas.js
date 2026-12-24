@@ -41,16 +41,16 @@ export function criaMarcas(raiz) {
     return m;
   }
   return {
-    /** cena: a van em corte, ou null quando a pessoa esta em outro lugar. */
-    quadro(v, cena) {
+    /** cena: a van em corte, ou null quando a pessoa esta em outro lugar. parando: ninguem dirige, e a marca do volante fica vermelha. */
+    quadro(v, cena, parando = false) {
       casa.classList.toggle('some', !cena || v.eu.manual);
       if (!cena || v.eu.manual) return;
       const [mx, my, ml] = cena.mundo, k = 1280 / ml, usadas = new Set(), { eu } = v, livre = !eu.fazendo && eu.caido <= 0, f = livre ? eu.frente : null;
       // [chave, desenho, x, altura, jeito, o que dizer]
-      const poe = (chave, desenho, x, alto, { perto = false, chama = false, apagada = false, p = null, texto = '' }) => {
+      const poe = (chave, desenho, x, alto, { perto = false, chama = false, perigo = false, apagada = false, p = null, texto = '' }) => {
         const m = marca(chave, desenho), [px, py] = naVan(x, alto, .5); usadas.add(chave);
         m.d.style.transform = `translate(${((px - mx) * k).toFixed(1)}px, ${((py - my) * k).toFixed(1)}px) translate(-50%, -50%)`;
-        m.d.className = 'marca' + (perto ? ' perto' : '') + (chama ? ' chama' : '') + (apagada ? ' apagada' : '') + (p === null ? '' : ' enche');
+        m.d.className = 'marca' + (perto ? ' perto' : '') + (chama ? ' chama' : '') + (perigo ? ' perigo' : '') + (apagada ? ' apagada' : '') + (p === null ? '' : ' enche');
         if (p !== null) m.d.style.setProperty('--p', p.toFixed(3));
         if (m.dito !== texto) { m.dito = texto; m.texto.innerHTML = texto; }
       };
@@ -62,7 +62,7 @@ export function criaMarcas(raiz) {
           if (aqui && !f || v.barulho.total > .5 && v.van.janela) poe(nome, nome, x, ALTO.janela, { perto: aqui && !f, texto: aqui && !f ? `${tecla('V')} ${v.van.janela ? 'fecha' : 'abre'} a janelinha` : '' });
           continue;
         }
-        poe(nome, nome, x, ALTO[nome] ?? 1.5, { perto, chama, p, apagada: de && !perto, texto: perto ? `${tecla('E')} ${FAZ[nome]?.[de ? 1 : 0] ?? FAZ[nome]?.[0] ?? ''}` : nome === 'porta' && chama ? 'leve para cá' : '' });
+        poe(nome, nome, x, ALTO[nome] ?? 1.5, { perto, chama, perigo: parando && nome === 'volante', p, apagada: de && !perto, texto: perto ? `${tecla('E')} ${FAZ[nome]?.[de ? 1 : 0] ?? FAZ[nome]?.[0] ?? ''}` : nome === 'porta' && chama ? 'leve para cá' : '' });
       }
       for (const { nome, x, visto } of v.esconderijos ?? []) {
         const aqui = Math.abs(eu.x - x) < GENTE.alcance, perto = !!f?.procura && aqui, p = eu.fazendo?.o === 'procura' && aqui ? eu.fazendo.p : null;

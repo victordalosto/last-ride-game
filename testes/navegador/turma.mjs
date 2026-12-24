@@ -28,7 +28,9 @@ export async function palco(op = {}) {
     /** Abre uma página, como em outro computador. contexto: o de uma página que se fechou, para voltar como a mesma pessoa. */
     async abre(busca = '', contexto = null) {
       const c = contexto ?? await b.createBrowserContext(), page = await c.newPage(); page.contexto = c; await page.setViewport({ width: 1280, height: 720 });
-      page.on('pageerror', e => erros.push(e.message)); page.on('console', m => { if (['error', 'warn'].includes(m.type()) && !/favicon/.test(m.location().url ?? '')) erros.push(m.text()); });
+      const curto = t => t.split('\n').slice(0, 6).map(l => l.trim()).join(' < '); // com o lugar onde aconteceu
+      // com navegadores demais abertos, a máquina recusa uma conexão ou outra. O jogo pede de novo, e quem prova isso é engasgo.mjs
+      page.on('pageerror', e => erros.push(curto(e.stack ?? e.message))); page.on('console', m => { if (['error', 'warn'].includes(m.type()) && !/favicon/.test(m.location().url ?? '') && !/ERR_NO_BUFFER_SPACE/.test(m.text())) erros.push(curto(m.args().map(a => a.remoteObject().description ?? a.remoteObject().value).join(' ') || m.text())); });
       const cdp = await page.createCDPSession(); page.cdp = cdp; await cdp.send('Network.enable');
       cdp.on('Network.webSocketFrameReceived', ({ response: { payloadData: d } }) => { if (!d.startsWith('{"t":"f"')) return; fotos++; const mal = proibido(JSON.parse(d).v); if (mal.length) segredos.push(mal.join()); });
       await page.goto(s.base + PAGINA + busca); await ate(page, () => !!window.__uc?.rede); return page;

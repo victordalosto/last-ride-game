@@ -8,9 +8,11 @@ import { VISOES } from '../apoio/visoes.js';
 const CENAS = {
   treino: ['treinoVolante', 'treinoFerida'], volante: ['volanteNoite'], corte: ['corteAndando'], cirurgia: ['cirurgiaPuxada'],
   van: ['vanFalando'], caixinha: ['caixinha'], porta: ['porta'], massagem: ['massagem'],
-  manual: ['cirurgiaManual'], arma: ['arma'], fogo: ['fogoGrande'], fumaca: ['cirurgiaFumaca']
+  manual: ['cirurgiaManual'], arma: ['arma'], fogo: ['fogoGrande'], fumaca: ['cirurgiaFumaca'],
+  // com os acasos: quem passa na rua, de cada janela, e a abelha
+  volante_ovo: ['volante_ovo'], arma_ovo: ['arma_ovo'], porta_ovo: ['porta_ovo'], volante_radio: ['volante_radio'], cirurgia_abelha: ['cirurgia_abelha']
 },
-  COM_RUA = new Set(['treino', 'volante', 'arma']),
+  COM_RUA = new Set(['treino', 'volante', 'arma', 'volante_ovo', 'arma_ovo', 'volante_radio']),
   TELAS = [['sala', 'pronta'], ['fim', 'cerco'], ['fim', 'ganhou'], ['fim', 'coracao']];
 const quais = process.argv.slice(2).filter(a => !a.startsWith('--')),
   quer = n => !quais.length || quais.includes(n), jogo = await abreJogo();
@@ -96,9 +98,11 @@ const medePlaca = async (nome, visoes, escala) => {
   ]
     : [{ cena: await daFuga(V[0]), v: V[0], ev: [], vista: inteira }];
   const px = new Uint8Array(4), quadro = () => {
-    for (const v of V) { v.tique++; if (v.rua) { v.rua.z += .3; for (const c of [...v.rua.carros, ...v.rua.viaturas]) c.z += .3; } }
+    for (const v of V) { v.tique++; if (v.rua) { v.rua.z += .3; for (const c of [...v.rua.carros, ...v.rua.viaturas, ...(v.rua.passa ? [v.rua.passa] : [])]) c.z += .3; } }
     palco.quadro(partes, 1 / 60);
   };
+  // o que e dos acasos so desce quando aparece: espera chegar, para nao medir a cena sem ele
+  if (nome.includes('_')) for (let i = 0; i < 40; i++) { quadro(); await new Promise(ok => setTimeout(ok, 50)); }
   return {
     ...await window.__mede(quadro, () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)),
     erro: gl.getError(), mb: palco.comp.memoria(), placa: palco.qualidade.placa

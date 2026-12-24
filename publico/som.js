@@ -17,8 +17,10 @@ O QUE AS CENAS CHAMAM
   som.solta(parte)               esquece as que têm isto no nome, e não vão mais tocar
   som.cala()                     para as vozes e tudo o que não acaba sozinho, ao pausar ou sair da partida
   som.corta()                    e corta também o que estava tocando, para quem pula a abertura
-  som.volume(0..1)
-  som.ctx  som.saida             o AudioContext e a saída geral, para voz.js. som.ligado: promessa que entrega o ctx quando o som ligar
+  som.volume(0..1)               dos sons do jogo. A voz de gente não muda
+  som.ctx  som.saida             o AudioContext e a saída geral, para trilha.js. som.ligado: promessa que entrega o ctx quando o som ligar
+  som.vozes                      a saída da voz de gente, para vozes.js. Não passa pelo aperto do jogo
+  som.conversa(sim)              alguém de verdade está falando agora: o resto do som abre espaço, e volta quando a pessoa se cala
 */
 import { VOZ, LUGARES, LUZ, ARMA } from '../regras/numeros.js';
 import { caminho, comGrito } from '../regras/voz.js';
@@ -333,11 +335,11 @@ export function tocaEm(ctx, nome, t, op = {}, sai = ctx.destination, chiado = cr
 // reta até 0,7, e dali em diante dobra devagar até 1. A entrada vai de -2 a 2
 const DOBRA = Float32Array.from({ length: 1025 }, (_, i) => { const x = i / 256 - 2, a = Math.abs(x); return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.29 * Math.tanh((a - 0.7) / 0.29)); });
 /**
- * O fim da linha: aperta os picos e dobra o que ainda passa, para muita coisa junta não estourar a caixa. alto: o que é para ensurdecer. Não
- * passa pelo aperto dos outros, que o traria de volta para o nível das vozes.
+ * O fim da linha: aperta os picos e dobra o que ainda passa, para muita coisa junta não estourar a caixa. semAperto: o que é para ensurdecer e a
+ * voz de gente. No aperto dos outros, tudo voltaria para o mesmo nível.
  */
-export function fechaMesa(ctx, de, alto = null) {
-  const dobra = no(ctx, 'WaveShaper', { curve: DOBRA }); if (alto) alto.connect(dobra);
+export function fechaMesa(ctx, de, ...semAperto) {
+  const dobra = no(ctx, 'WaveShaper', { curve: DOBRA }); for (const x of semAperto) x?.connect(dobra);
   return junta(de, no(ctx, 'DynamicsCompressor', { threshold: -14, ratio: 5, attack: 0.004, release: 0.16 }), no(ctx, 'Gain', { gain: 0.5 }), dobra, ctx.destination);
 }
 export function lacoEm(ctx, nome, sai = ctx.destination) { return LACOS[nome]({ ctx, chiado: criaChiado(ctx), r: sorteio(4) }, sai); }
@@ -368,11 +370,13 @@ const EVENTOS = {
 const GESTOS = ['pointerdown', 'keydown'];
 // (0,4 a 1) os sons do jogo, tirando as vozes de gente e o que ensurdece. Menor: a pessoa aumenta o volume dela, e o que ensurdece assusta mais
 const AMBIENTE = 0.6;
+// enquanto alguém de verdade fala: até onde descem os sons do jogo e os que ensurdecem (0,2 a 1; em 1 não descem). Em segundos: o quanto demora para descer, e para voltar
+const CONVERSA = { jogo: 0.7, alto: 0.25, desce: 0.04, volta: 0.3 };
 
 export function criaSom() {
   // um contexto só para abrir arquivos, fora do que toca: assim as gravações podem vir antes do primeiro clique
   let abridor = null; const gravadas = criaGravacoes({ abre: x => (abridor ??= new OfflineAudioContext(1, 1, 48000)).decodeAudioData(x) }), falando = new Map(), trouxe = new Set();
-  let ctx = null, s = null, geral = null, ambiente = null, alto = null, avulsos = null, lacos = null, bipe = null, batida = 0, ultimo = 0, mao = null, anel = false, feitas = null, seta = 0, nivel = 1, avisa;
+  let ctx = null, s = null, geral = null, ambiente = null, alto = null, vozes = null, abre = null, avulsos = null, lacos = null, bipe = null, batida = 0, ultimo = 0, mao = null, anel = false, feitas = null, seta = 0, nivel = 1, avisa;
   let acasos = null; // o que passa na rua, o rádio e a abelha
   const ligado = new Promise(ok => { avisa = ok; });
 
@@ -426,12 +430,13 @@ export function criaSom() {
   }
 
   const som = {
-    get ctx() { return ctx; }, get saida() { return geral; }, nomes: NOMES, ligado,
+    get ctx() { return ctx; }, get saida() { return geral; }, get vozes() { return vozes; }, nomes: NOMES, ligado,
     async liga() {
       if (!ctx) {
         ctx = new AudioContext({ latencyHint: 'interactive' });
-        // ambiente: os sons do jogo, que cedem quando passa algo ensurdecedor. As vozes de gente entram direto em geral, e não cedem: de perto, e gritando, ainda se entende
-        geral = no(ctx, 'Gain', { gain: nivel }); ambiente = no(ctx, 'Gain', { gain: AMBIENTE }); avulsos = no(ctx, 'Gain', { gain: 1 }); alto = no(ctx, 'Gain', { gain: nivel }); junta(avulsos, ambiente, geral); fechaMesa(ctx, geral, alto);
+        // ambiente: os sons do jogo, que cedem quando passa algo ensurdecedor. vozes: gente de verdade, que não cede a nada. abre: o espaço que o resto dá a elas
+        geral = no(ctx, 'Gain', { gain: nivel }); ambiente = no(ctx, 'Gain', { gain: AMBIENTE }); avulsos = no(ctx, 'Gain', { gain: 1 }); alto = no(ctx, 'Gain', { gain: nivel }); vozes = no(ctx, 'Gain', { gain: 1 });
+        abre = { jogo: no(ctx, 'Gain', { gain: 1 }), alto: no(ctx, 'Gain', { gain: 1 }) }; junta(avulsos, ambiente, abre.jogo, geral); alto.connect(abre.alto); fechaMesa(ctx, geral, abre.alto, vozes);
         s = { ctx, chiado: criaChiado(ctx), r: sorteio(Date.now() | 0) };
         lacos = Object.fromEntries(Object.entries(LACOS).map(([nome, cria]) => [nome, cria(s, ambiente)]));
         ultimo = ctx.currentTime; trazTudo();
@@ -442,6 +447,7 @@ export function criaSom() {
       return ctx;
     },
     toca,
+    conversa(sim) { if (!abre || abre.sim === sim) return; abre.sim = sim; for (const q of ['jogo', 'alto']) abre[q].gain.setTargetAtTime(sim ? CONVERSA[q] : 1, ctx.currentTime, sim ? CONVERSA.desce : CONVERSA.volta); },
     volume(x) { nivel = x; for (const g of [geral, alto]) g?.gain.setTargetAtTime(x, ctx.currentTime, 0.03); },
     prepara: lista => gravadas.traz(lista, true, 6), abre: arq => gravadas.abre(arq), solta: parte => gravadas.solta(parte),
     cala() { paraLacos(); calaVozes(); acasos?.cala(); },

@@ -117,6 +117,7 @@ button.musica { display: inline-flex; align-items: center; gap: 6px; text-decora
 .marca .tecla { height: 32px; min-width: 34px; padding: 0 8px; font-size: 18px; border-width: 3px; margin-bottom: 4px; box-shadow: 0 3px 0 var(--malva), 0 3px 0 3px var(--tinta); } .marca small { font-size: 16px; color: var(--laranja); }
 .marca.apagada { opacity: .42; } .marca.perto { z-index: 2; height: 52px; border-color: var(--laranja); border-radius: 26px; }
 .marca.chama { border-color: var(--laranja); color: var(--laranja); animation: chama .8s infinite alternate ease-in-out; }
+.marca.perigo, .marca.perigo.perto { border-color: #fff6e8; color: #fff6e8; background: var(--vermelho); animation: vazio .5s infinite alternate ease-in-out; }
 .marca.enche > i { border-radius: 50%; background: conic-gradient(var(--laranja) calc(var(--p, 0) * 360deg), transparent 0); }
 @keyframes chama { from { box-shadow: 0 0 0 3px var(--tinta), 0 0 0 3px rgba(247, 166, 90, 0); } to { box-shadow: 0 0 0 3px var(--tinta), 0 0 0 10px rgba(247, 166, 90, .55); } }
 
@@ -131,6 +132,13 @@ button.musica { display: inline-flex; align-items: center; gap: 6px; text-decora
 
 /* o que se diz: uma linha no alto com o rosto de quem fala, ou um balao em cima da cabeca */
 .alto { left: 0; right: 0; top: 30px; display: grid; justify-items: center; gap: 8px; } .alto .frase { position: static; transform: none; } .alto .frase.some { display: none; }
+/* o volante sem ninguem: vermelho, e a marca dele na van tambem. Com a trava do Motorista, calmo, e a barra mostra quanto falta */
+.vazio { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 7px 26px 9px 15px; border-radius: 20px; background: var(--vermelho); color: #fff6e8; font-weight: 800; font-size: 34px; line-height: 1.1; white-space: nowrap; animation: vazio .5s infinite alternate ease-in-out; } .alto .vazio.some { display: none; } .vazio:not(.some) ~ .frase { font-size: 28px; }
+.vazio small { display: block; font-size: 20px; font-weight: 700; } .vazio > i { display: none; }
+.vazio.trava { padding: 6px 20px 12px 12px; border-radius: 16px; background: rgba(29, 22, 38, .88); color: var(--creme); font-size: 22px; animation: none; box-shadow: 0 0 0 3px var(--tinta); } .vazio.trava .icone { width: 28px; height: 28px; }
+.vazio.trava.lateral { position: absolute; right: 22px; top: -18px; }
+.vazio.trava > i { display: block; position: absolute; left: 0; bottom: 0; width: 100%; height: 7px; background: var(--laranja); transform-origin: 0 50%; }
+@keyframes vazio { from { box-shadow: 0 0 0 4px var(--tinta), 0 0 0 4px rgba(255, 90, 72, 0); } to { box-shadow: 0 0 0 4px var(--tinta), 0 0 0 12px rgba(255, 90, 72, .75); } }
 .balao { display: flex; align-items: center; gap: 10px; padding: 4px 20px 5px 5px; background: var(--creme); color: var(--tinta); border: 4px solid var(--tinta); border-radius: 30px; box-shadow: 0 0 0 3px var(--cor); font-weight: 800; font-size: 25px; white-space: nowrap; animation: fala .16s ease-out; transition: opacity .12s; } .balao .rosto { border-width: 3px; box-shadow: none; }
 .balao.urgente { background: #ffd9a8; color: #8d1f0e; } .balao.sai { opacity: 0; }
 .balao.cabeca { position: absolute; left: 0; top: 0; z-index: 3; font-size: 20px; padding: 4px 14px 6px; border-radius: 16px; animation: none; } .balao.cabeca .rosto { display: none; }

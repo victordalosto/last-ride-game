@@ -95,6 +95,11 @@ async function juntos() {
       const outros = await Promise.all(ps.map(x => x.evaluate(l => __uc.v().outros.find(o => o.lugar === l)?.treme ?? null, lugar))); confere(picou && outros.filter(x => x !== null).every(x => x > .9), 'mexeu: pica, e os outros veem a mão dessa pessoa tremer');
       Object.assign(acaso.rua, { passa: null, fila: [2], falta: 0 }); acaso.radio.toca = { qual: 1, inicio: p.tique }; await espera(2500); const q = await Promise.all(ps.map(vejo)), ts = q.map(v => v.tique);
       confere(q.every(v => v.daRua?.qual === 2 && v.daRua.inicio === q[0].daRua.inicio && v.radio?.qual === 1 && v.radio.inicio === q[0].radio.inicio), 'os três recebem o mesmo som da rua e o mesmo rádio, com a mesma hora de começo'); confere(Math.max(...ts) - Math.min(...ts) < 20, `e estão no mesmo ponto (${((Math.max(...ts) - Math.min(...ts)) * PASSO).toFixed(2)} s entre o primeiro e o último)`);
+      // um demora a ir embora, e o próximo entra na mesma hora: por um instante a rua que se vê já é a do novo, e o som que se ouve ainda é o do outro
+      for (const [sai, entra] of [[0, 2], [4, 3], [1, 2]]) {
+        Object.assign(acaso.rua, { passa: { qual: sai, inicio: p.tique - 600, t: 10, dz: -90, x: 2.6, v: 0, vx: 0 }, fila: [entra], falta: 1e9 }); await espera(500); acaso.rua.falta = 0; acaso.rua.passa.t = 1e3; await espera(700);
+        confere((await Promise.all(ps.map(vejo))).every(v => v.daRua?.qual === entra), `saiu o ${RUA.sons[sai].tipo}, entrou o ${RUA.sons[entra].tipo}, e os três seguem jogando`);
+      }
       confere(!t.segredos.length, `ninguém recebeu o que não devia ${t.segredos.slice(0, 2).join(' | ')}`); confere(!t.erros.length, `sem erro nas páginas ${t.erros.slice(0, 3).join(' | ')}`);
     } finally { clearInterval(calma); }
   } finally { await t.fecha(); }

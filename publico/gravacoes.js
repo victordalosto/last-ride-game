@@ -1,6 +1,7 @@
 // As gravações do jogo: que arquivo de sons/ toca em cada som, e com que volume. Para trocar uma, ponha outro MP3 no lugar, com o mesmo nome.
 // O som que não está aqui, ou cujo arquivo não chegou, sai feito por código, em som.js.
 import { TABLET } from '../regras/numeros.js';
+import { busca as insiste } from './busca.js';
 import { ASSUME, FALAS, ONDE, textoDaFala } from './falas.js';
 
 const variacoes = (arq, quantos) => quantos ? Array.from({ length: quantos }, (_, i) => `${arq}-${i + 1}`) : [arq], LADOS = [{ lado: -1 }, { lado: 1 }];
@@ -131,7 +132,7 @@ export function comeco(b) {
  * Traz e guarda os arquivos. abre(bytes): vira AudioBuffer. Os barulhos ficam prontos na memória; as vozes, que são muitas e tocam uma vez ou
  * outra, ficam como vieram e só abrem na hora.
  */
-export function criaGravacoes({ busca = arq => fetch(`/sons/${arq}.mp3`).then(r => r.ok ? r.arrayBuffer() : null), abre }) {
+export function criaGravacoes({ busca = arq => insiste(`/sons/${arq}.mp3`).then(r => r.ok ? r.arrayBuffer() : null), abre }) {
   const crus = new Map(), prontas = new Map(), ultima = new Map(); // crus: arquivo -> promessa dos bytes. prontas: { b, de }
   const cru = arq => { if (!crus.has(arq)) crus.set(arq, Promise.resolve(busca(arq)).catch(() => null).then(x => { if (!x) crus.delete(arq); return x; })); return crus.get(arq); };
   const vira = async arq => { const x = await cru(arq); if (!x) return null; const b = await abre(x.slice(0)).catch(() => null); return b && { b, de: comeco(b) }; };
