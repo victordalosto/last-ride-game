@@ -1,0 +1,6 @@
+# Texto sempre com LF, também no Windows: o gerar.sh não roda com CRLF.
+* text=auto eol=lf
+*.mp3 binary
+*.webp binary
+*.png binary
+*.bin binary

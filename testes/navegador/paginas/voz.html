@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Teste da voz</title>
+<body>
+<script type="module">
+  // Só a rede, o som e a voz, sem cena nenhuma. O roteiro voz.mjs manda daqui de fora.
+  import { criaRede } from '/rede.js';
+  import { criaSom } from '/som.js';
+  import { criaVoz } from '/voz.js';
+  import { criaMedidor } from './mede.js';
+  const opcoes = new URLSearchParams(location.search); if (opcoes.has('semDireta')) globalThis.RTCPeerConnection = undefined;
+  const rede = criaRede(), som = criaSom(), voz = criaVoz({ rede, som });
+  const mede = criaMedidor({ som, voz });
+  // Como em outra casa: os navegadores trocam endereços, e nenhum deles leva ao outro.
+  if (opcoes.has('outraCasa')) { const { sinal } = rede; rede.sinal = (para, d) => sinal(para, d.gelo ? { ...d, gelo: { ...d.gelo, candidate: d.gelo.candidate.replace(/ \S+ \d+ typ /, ' 127.0.0.2 49999 typ ') } } : d); }
+  window.__p = { rede, som, voz, mede };
+</script>

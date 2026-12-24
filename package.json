@@ -1,0 +1,22 @@
+{
+  "name": "ultima-carona",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Última Carona: jogo cooperativo de navegador para 2 ou 3 pessoas",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node servidor/index.js",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"regras/**\" --test-coverage-lines=70 --test-coverage-branches=70 --test-coverage-functions=70 \"testes/**/*.test.js\"",
+    "partidas": "node testes/partidas/tabela.js",
+    "treinos": "node testes/partidas/treinos.js",
+    "missoes": "node testes/partidas/missoes.js",
+    "navegador": "node testes/navegador/tudo.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

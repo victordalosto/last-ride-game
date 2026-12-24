@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Partida sem cenas</title>
+<style>body { margin: 0; background: #17111d; color: #f5ead9; font: 15px/1.5 Consolas, monospace } #palco { width: 100vw; aspect-ratio: 16 / 9; padding: 24px; box-sizing: border-box; white-space: pre-wrap }</style>
+<body>
+<div id="palco"></div>
+<script type="module">
+  // A rede, as teclas e o som de verdade, sem desenho nenhum: escreve o que a visão diz. É a página dos roteiros
+  // enquanto as cenas não existem. Põe em window.__uc o mesmo que principal.js põe com --teste.
+  import { criaRede, textoDaFalta } from '/rede.js';
+  import { criaEntrada } from '/entrada.js';
+  import { criaSom } from '/som.js';
+  const palco = document.getElementById('palco'), rede = criaRede(), entrada = criaEntrada(palco), som = criaSom(); let ultima = null, quadros = 0;
+  entrada.aoAgir(a => rede.acao(a));
+  rede.aoMudar(() => { entrada.ativa(rede.estado === 'partida'); });
+  function quadro(agora) {
+    requestAnimationFrame(quadro);
+    const q = rede.quadro(agora, entrada.le()); quadros++;
+    if (q) { ultima = q.v; entrada.segue(q.v); som.quadro(q.v, q.ev); }
+    if (quadros % 6 === 0) palco.textContent = texto(q?.v);
+  }
+  function texto(v) {
+    const s = rede.sala, topo = `${rede.estado}  ${s?.codigo ?? ''}  lugar ${rede.lugar ?? '-'}\n${s ? s.gente.map(g => `${g.prof}${g.pronto ? ' pronto' : ''}${g.ligado ? '' : ' (caiu)'}`).join(' · ') : ''}\n${s ? textoDaFalta(s, rede.lugar) ?? '' : ''}${s?.pausa ? `Pausa: falta ${s.pausa}` : ''}\n`;
+    if (!v) return topo + (s?.fim ? JSON.stringify(s.fim) : '');
+    return `${topo}\n${v.etapa}  tique ${Math.round(v.tique)}  ${v.van.kmh} km/h  ${v.coracao.bat} bat\nfazendo: ${v.eu.func ?? 'andando'} (${v.eu.pose})  x ${v.eu.x.toFixed(2)}  aqui: ${v.eu.frente?.nome ?? '-'}\noutros: ${v.outros.map(o => `${o.prof} ${o.func ?? o.pose}`).join(' · ')}\nvejo: ${['rua', 'ferida', 'caixa', 'manual', 'porta', 'massagem'].filter(k => v[k]).join(', ') || 'a van'}\n${v.fim ? JSON.stringify(v.fim) : ''}`;
+  }
+  requestAnimationFrame(quadro);
+  window.__uc = { rede, entrada, som, v: () => ultima, quadros: () => quadros };
+  const sala = new URLSearchParams(location.search).get('sala'); if (sala) rede.entra(sala);
+</script>

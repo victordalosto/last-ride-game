@@ -1,0 +1,7 @@
+/* o aviso da abelha: curto, do lado dela, com o tempo que falta. As outras dicas mandam mexer, e saem da frente */
+.dica.bicho { z-index: 4; padding: 9px 18px 14px; pointer-events: none; }
+.dica.bicho[hidden] { display: none; }
+.dica.bicho i { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 4px; border-radius: 2px; background: #f7a65a; transform-origin: left; }
+.dica.bicho.brava { background: #c2371f; }
+.dica.bicho.brava i { background: #f5ead9; }
+.com-abelha .dica:not(.bicho) { opacity: 0; }
